@@ -719,10 +719,13 @@ export async function getMyMailMessages(user) {
   const emailLower = (user.email || '').toLowerCase();
   if (firebaseReady) {
     const results = new Map();
+    const nonDraftStatuses = ['sent', 'delivered', 'read', 'replied', 'archived'];
     const queries = [
       query(collection(db, COLLECTIONS.MAIL_MESSAGES), where('senderUid', '==', user.uid)),
-      query(collection(db, COLLECTIONS.MAIL_MESSAGES), where('recipientUid', '==', user.uid)),
-      query(collection(db, COLLECTIONS.MAIL_MESSAGES), where('recipientEmail', '==', emailLower)),
+      query(collection(db, COLLECTIONS.MAIL_MESSAGES), where('recipientUid', '==', user.uid), where('status', 'in', nonDraftStatuses)),
+      ...(emailLower
+        ? [query(collection(db, COLLECTIONS.MAIL_MESSAGES), where('recipientEmail', '==', emailLower), where('status', 'in', nonDraftStatuses))]
+        : []),
     ];
     for (const q of queries) {
       try {
